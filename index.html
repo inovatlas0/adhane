@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Mawaqit</title>
+
+  <!-- ═══ iOS PWA ═══ -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mawaqit" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0A0F1E" />
+
+  <!-- Icône générée en JS via canvas (voir script) -->
+  <link id="touchIcon" rel="apple-touch-icon" href="" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0A0F1E;
+      --gold:      #C9A96E;
+      --gold-dim:  #7A5E2E;
+      --white:     #F0EDE8;
+      --muted:     #5A6478;
+      --muted2:    #3A4255;
+      --active-bg: rgba(201,169,110,0.10);
+      --card:      rgba(255,255,255,0.04);
+      --border:    rgba(255,255,255,0.07);
+      --safe-top:  env(safe-area-inset-top,  0px);
+      --safe-bot:  env(safe-area-inset-bottom, 0px);
+      --safe-l:    env(safe-area-inset-left,  0px);
+      --safe-r:    env(safe-area-inset-right, 0px);
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--white);
+      font-family: -apple-system, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    /* ═══════════════════════════════════════════
+       MAIN APP VIEW
+    ═══════════════════════════════════════════ */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      padding-top:    calc(var(--safe-top) + 16px);
+      padding-bottom: calc(var(--safe-bot) + 12px);
+      padding-left:   calc(var(--safe-l)   + 22px);
+      padding-right:  calc(var(--safe-r)   + 22px);
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 3px;
+    }
+
+    .city-display {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .city-display svg { opacity: 0.6; }
+
+    /* Dates */
+    .dates { margin-bottom: 16px; }
+    .dates .greg  { font-size: 12px; color: var(--muted); font-weight: 400; }
+    .dates .hijri { font-size: 12px; color: var(--muted); }
+
+    /* Hero */
+    .hero {
+      flex: 0 0 auto;
+      text-align: center;
+      padding: 18px 0 16px;
+    }
+
+    .hero-label {
+      font-size: 9px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .hero-name-ar {
+      font-size: 26px;
+      font-weight: 300;
+      color: var(--gold);
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+
+    .hero-name-fr {
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .countdown {
+      font-size: clamp(48px, 14vw, 68px);
+      font-weight: 200;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      color: var(--white);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .countdown .sep {
+      color: var(--gold-dim);
+      font-weight: 100;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      0%,100% { opacity:1; }
+      50%     { opacity:0.15; }
+    }
+
+    .hero-time-label {
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 7px;
+    }
+
+    /* Progress */
+    .progress-wrap { margin: 14px auto 0; width: 100%; max-width: 300px; }
+    .progress-track { height: 2px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+      border-radius: 2px;
+      transition: width 1s linear;
+      width: 0%;
+    }
+
+    .progress-ends {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+    }
+
+    .progress-ends span { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    /* Prayer list */
+    .prayers {
+      flex: 1 1 0;
+      overflow: hidden;
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .prayer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      border-radius: 14px;
+      position: relative;
+      transition: background 0.3s;
+      flex: 1 1 0;
+    }
+
+    .prayer-row.active { background: var(--active-bg); }
+
+    .prayer-row.active::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 50%;
+      transform: translateY(-50%);
+      width: 2.5px; height: 20px;
+      background: var(--gold);
+      border-radius: 2px;
+    }
+
+    .prayer-row.past .pr-time,
+    .prayer-row.past .pr-ar { opacity: 0.25; }
+
+    .pr-left { display: flex; flex-direction: column; gap: 1px; }
+
+    .pr-ar { font-size: 16px; font-weight: 400; color: var(--white); }
+    .prayer-row.active .pr-ar { color: var(--gold); }
+
+    .pr-fr { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+
+    .pr-time { font-size: 17px; font-weight: 300; color: var(--white); font-variant-numeric: tabular-nums; }
+    .prayer-row.active .pr-time { color: var(--gold); font-weight: 400; }
+
+    .prayer-row + .prayer-row::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 14px; right: 14px;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .prayer-row.active + .prayer-row::after,
+    .prayer-row + .prayer-row.active::after { display: none; }
+
+    /* Status */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      min-height: 22px;
+    }
+
+    .status-msg { font-size: 10px; color: var(--muted); }
+
+    .settings-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .settings-btn:active { opacity: 0.5; }
+
+
+    /* ═══════════════════════════════════════════
+       SETTINGS SHEET
+    ═══════════════════════════════════════════ */
+    #settingsOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    #settingsOverlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .sheet {
+      background: #141926;
+      border-radius: 20px 20px 0 0;
+      padding: 20px 22px calc(var(--safe-bot) + 28px);
+      transform: translateY(40px);
+      transition: transform 0.28s cubic-bezier(.32,1.1,.58,1);
+    }
+
+    #settingsOverlay.open .sheet { transform: translateY(0); }
+
+    .sheet-handle {
+      width: 36px; height: 4px;
+      background: var(--muted2);
+      border-radius: 2px;
+      margin: 0 auto 20px;
+    }
+
+    .sheet-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--white);
+      margin-bottom: 18px;
+    }
+
+    /* City search */
+    .search-wrap {
+      position: relative;
+      margin-bottom: 14px;
+    }
+
+    .search-input {
+      width: 100%;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px 11px 36px;
+      font-size: 15px;
+      color: var(--white);
+      outline: none;
+      -webkit-appearance: none;
+      font-family: inherit;
+    }
+
+    .search-input::placeholder { color: var(--muted); }
+    .search-input:focus { border-color: var(--gold-dim); }
+
+    .search-icon {
+      position: absolute;
+      left: 12px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    /* City grid */
+    .city-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-right: 4px;
+      margin-bottom: 20px;
+    }
+
+    .city-grid::-webkit-scrollbar { width: 3px; }
+    .city-grid::-webkit-scrollbar-thumb { background: var(--muted2); border-radius: 2px; }
+
+    .city-btn {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+      color: var(--white);
+      text-align: left;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .city-btn:active { opacity: 0.6; transform: scale(0.97); }
+
+    .city-btn.selected {
+      background: var(--active-bg);
+      border-color: var(--gold-dim);
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    /* Save button */
+    .save-btn {
+      width: 100%;
+      padding: 16px;
+      background: var(--gold);
+      border: none;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #0A0F1E;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      letter-spacing: 0.04em;
+      font-family: inherit;
+      transition: opacity 0.15s;
+    }
+
+    .save-btn:active { opacity: 0.75; }
+
+    /* ═══════════════════════════════════════════
+       WIDGET VIEW  (?mode=widget in URL)
+    ═══════════════════════════════════════════ */
+    #widgetView {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #0A0F1E;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+    }
+
+    #widgetView.active { display: flex; }
+    #app.hide { display: none; }
+
+    .widget-inner {
+      text-align: center;
+      padding: 0 24px;
+    }
+
+    .w-crescent { margin-bottom: 8px; }
+
+    .w-city {
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .w-label {
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .w-prayer-ar {
+      font-size: 32px;
+      font-weight: 300;
+      color: var(--gold);
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+
+    .w-prayer-fr {
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .w-countdown {
+      font-size: 52px;
+      font-weight: 100;
+      letter-spacing: -0.01em;
+      color: var(--white);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .w-countdown .sep {
+      color: var(--gold-dim);
+      animation: blink 1s step-end infinite;
+    }
+
+    .w-time {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 8px;
+      letter-spacing: 0.1em;
+    }
+
+    /* Widget progress */
+    .w-progress-wrap { margin: 16px auto 0; width: 180px; }
+    .w-track { height: 2px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .w-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+      width: 0%;
+      transition: width 1s linear;
+    }
+
+    .w-open-app {
+      margin-top: 24px;
+      font-size: 10px;
+      color: var(--muted2);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* ═══════════════════════════════════════════
+       INSTALL BANNER (shown once)
+    ═══════════════════════════════════════════ */
+    #installBanner {
+      position: fixed;
+      bottom: calc(var(--safe-bot) + 12px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1E2535;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 18px;
+      max-width: calc(100vw - 44px);
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s 1.5s;
+      text-align: center;
+    }
+
+    #installBanner.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .install-text {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .install-text strong { color: var(--gold); }
+
+    .install-close {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      cursor: pointer;
+      margin-top: 6px;
+      font-family: inherit;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .countdown .sep, .w-countdown .sep { animation: none; }
+      .progress-fill, .w-fill { transition: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══ MAIN APP ═══ -->
+<div id="app">
+  <header>
+    <div class="city-display" id="cityDisplay" onclick="openSettings()">
+      <span id="cityName">Rabat</span>
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+        <path d="M2 3.5L5 6.5L8 3.5" stroke="#C9A96E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <svg class="crescent" width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <circle cx="14.5" cy="14" r="10" fill="#C9A96E"/>
+      <circle cx="18.5" cy="11" r="7.8" fill="#0A0F1E"/>
+      <circle cx="22" cy="7" r="1.4" fill="#C9A96E"/>
+    </svg>
+  </header>
+
+  <div class="dates">
+    <div class="greg"  id="dateGreg">—</div>
+    <div class="hijri" id="dateHijri">—</div>
+  </div>
+
+  <div class="hero">
+    <div class="hero-label">Prochaine prière</div>
+    <div class="hero-name-ar" id="nextNameAr">—</div>
+    <div class="hero-name-fr" id="nextNameFr">—</div>
+    <div class="countdown">
+      <span id="cdH">--</span><span class="sep">:</span><span id="cdM">--</span><span class="sep">:</span><span id="cdS">--</span>
+    </div>
+    <div class="hero-time-label">à <span id="nextTime">--:--</span></div>
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-ends">
+        <span id="progFrom">--:--</span>
+        <span id="progTo">--:--</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="prayers" id="prayerList"></div>
+
+  <div class="status-bar">
+    <span class="status-msg" id="statusMsg"></span>
+    <button class="settings-btn" onclick="openSettings()">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+        <circle cx="7" cy="7" r="2" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M7 1v1M7 12v1M1 7h1M12 7h1M2.5 2.5l.7.7M10.8 10.8l.7.7M2.5 11.5l.7-.7M10.8 3.2l.7-.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+      </svg>
+      Réglages
+    </button>
+  </div>
+</div>
+
+<!-- ═══ WIDGET VIEW ═══ -->
+<div id="widgetView">
+  <div class="widget-inner">
+    <svg class="w-crescent" width="32" height="32" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <circle cx="14.5" cy="14" r="10" fill="#C9A96E"/>
+      <circle cx="18.5" cy="11" r="7.8" fill="#0A0F1E"/>
+      <circle cx="22" cy="7" r="1.4" fill="#C9A96E"/>
+    </svg>
+    <div class="w-city" id="wCity">Rabat</div>
+    <div class="w-label">Prochaine prière</div>
+    <div class="w-prayer-ar" id="wNameAr">—</div>
+    <div class="w-prayer-fr" id="wNameFr">—</div>
+    <div class="w-countdown">
+      <span id="wH">--</span><span class="sep">:</span><span id="wM">--</span><span class="sep">:</span><span id="wS">--</span>
+    </div>
+    <div class="w-time">à <span id="wTime">--:--</span></div>
+    <div class="w-progress-wrap">
+      <div class="w-track"><div class="w-fill" id="wFill"></div></div>
+    </div>
+    <div class="w-open-app">Appuyer pour ouvrir</div>
+  </div>
+</div>
+
+<!-- ═══ SETTINGS SHEET ═══ -->
+<div id="settingsOverlay" onclick="closeSettingsOutside(event)">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Choisir une ville</div>
+
+    <div class="search-wrap">
+      <span class="search-icon">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <circle cx="6" cy="6" r="4.5" stroke="#5A6478" stroke-width="1.4"/>
+          <path d="M9.5 9.5L12.5 12.5" stroke="#5A6478" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <input class="search-input" id="citySearch" type="search" placeholder="Rechercher une ville…" oninput="filterCities()" autocorrect="off" autocomplete="off" />
+    </div>
+
+    <div class="city-grid" id="cityGrid"></div>
+
+    <button class="save-btn" onclick="saveCity()">Enregistrer</button>
+  </div>
+</div>
+
+<!-- ═══ INSTALL BANNER ═══ -->
+<div id="installBanner">
+  <div class="install-text">
+    💡 <strong>Ajouter à l'écran d'accueil</strong><br>
+    Safari → Partager <strong>↑</strong> → «&nbsp;Sur l'écran d'accueil&nbsp;»
+  </div>
+  <button class="install-close" onclick="dismissBanner()">Fermer ×</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ═══════════════════════════════
+     VILLES DISPONIBLES
+  ═══════════════════════════════ */
+  const CITIES = [
+    "Rabat","Casablanca","Fès","Marrakech","Tanger","Agadir","Meknès",
+    "Oujda","Kénitra","Tétouan","Salé","Laâyoune","El Jadida","Nador",
+    "Safi","Beni Mellal","Mohammedia","Khémisset","Berkane","Tiznit",
+    "Ouarzazate","Errachidia","Chefchaouen","Al Hoceima","Essaouira"
+  ];
+
+  /* ═══════════════════════════════
+     PRIÈRES
+  ═══════════════════════════════ */
+  const PRAYERS = [
+    { key:"Fajr",    ar:"الفجر",   fr:"Fajr"     },
+    { key:"Sunrise", ar:"الشروق",  fr:"Chourouk"  },
+    { key:"Dhuhr",   ar:"الظهر",   fr:"Dhouhr"   },
+    { key:"Asr",     ar:"العصر",   fr:"Asr"      },
+    { key:"Maghrib", ar:"المغرب",  fr:"Maghrib"  },
+    { key:"Isha",    ar:"العشاء",  fr:"Icha"     },
+  ];
+
+  /* ═══════════════════════════════
+     STATE
+  ═══════════════════════════════ */
+  const LS_KEY      = "mawaqit_v2";
+  const LS_BANNER   = "mawaqit_banner_seen";
+  let   savedCity   = "Rabat";
+  let   pendingCity = null;
+  let   timings     = null;
+  let   hijriDate   = null;
+  let   nextIdx     = -1;
+  let   tickTimer   = null;
+  let   isWidget    = false;
+
+  /* ═══════════════════════════════
+     UTILS
+  ═══════════════════════════════ */
+  function pad2(n){ return String(n).padStart(2,"0"); }
+  function toMin(hhmm){ const[h,m]=hhmm.split(":").map(Number); return h*60+m; }
+  function nowMin(){ const n=new Date(); return n.getHours()*60+n.getMinutes(); }
+  function nowSec(){ const n=new Date(); return n.getHours()*3600+n.getMinutes()*60+n.getSeconds(); }
+  function cap(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
+  function todayKey(){ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }
+
+  /* ═══════════════════════════════
+     APPLE TOUCH ICON (canvas)
+  ═══════════════════════════════ */
+  function generateIcon(){
+    try {
+      const c = document.createElement("canvas");
+      c.width = c.height = 180;
+      const ctx = c.getContext("2d");
+
+      // Background
+      ctx.fillStyle = "#0A0F1E";
+      const r = 38;
+      ctx.beginPath();
+      ctx.moveTo(r,0); ctx.lineTo(180-r,0);
+      ctx.quadraticCurveTo(180,0,180,r);
+      ctx.lineTo(180,180-r);
+      ctx.quadraticCurveTo(180,180,180-r,180);
+      ctx.lineTo(r,180);
+      ctx.quadraticCurveTo(0,180,0,180-r);
+      ctx.lineTo(0,r);
+      ctx.quadraticCurveTo(0,0,r,0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crescent
+      ctx.fillStyle="#C9A96E";
+      ctx.beginPath(); ctx.arc(90,92,48,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#0A0F1E";
+      ctx.beginPath(); ctx.arc(108,78,40,0,Math.PI*2); ctx.fill();
+
+      // Star
+      ctx.fillStyle="#C9A96E";
+      ctx.beginPath(); ctx.arc(122,58,6,0,Math.PI*2); ctx.fill();
+
+      document.getElementById("touchIcon").href = c.toDataURL("image/png");
+    } catch(_){}
+  }
+
+  /* ═══════════════════════════════
+     WIDGET MODE DETECTION
+  ═══════════════════════════════ */
+  function detectMode(){
+    const p = new URLSearchParams(location.search);
+    if(p.get("mode")==="widget"){
+      isWidget = true;
+      document.getElementById("app").classList.add("hide");
+      document.getElementById("widgetView").classList.add("active");
+      // Make whole widget tappable to open main app
+      document.getElementById("widgetView").addEventListener("click",()=>{
+        location.href = location.pathname;
+      });
+    }
+  }
+
+  /* ═══════════════════════════════
+     PERSISTENCE
+  ═══════════════════════════════ */
+  function saveState(){
+    try {
+      const o = { city:savedCity, timings, hijri:hijriDate, cacheKey:todayKey() };
+      localStorage.setItem(LS_KEY, JSON.stringify(o));
+    } catch(_){}
+  }
+
+  function loadState(){
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if(!raw) return false;
+      const o = JSON.parse(raw);
+      savedCity   = o.city   || "Rabat";
+      timings     = o.timings || null;
+      hijriDate   = o.hijri  || null;
+      return !!timings;
+    } catch(_){ return false; }
+  }
+
+  /* ═══════════════════════════════
+     FETCH
+  ═══════════════════════════════ */
+  async function fetchTimings(city){
+    const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=Morocco&method=3`;
+    try {
+      const res  = await fetch(url, { cache:"no-store" });
+      if(!res.ok) throw new Error("HTTP "+res.status);
+      const json = await res.json();
+      const t    = json.data.timings;
+      const h    = json.data.date.hijri;
+      const clean = {};
+      for(const k of Object.keys(t)) clean[k] = t[k].slice(0,5);
+      timings   = clean;
+      hijriDate = h;
+      savedCity = city;
+      saveState();
+      setStatus("");
+      return true;
+    } catch(e){
+      setStatus("Hors-ligne — cache utilisé");
+      return false;
+    }
+  }
+
+  /* ═══════════════════════════════
+     DATES
+  ═══════════════════════════════ */
+  function renderDates(){
+    const now  = new Date();
+    const greg = now.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+    document.getElementById("dateGreg").textContent = cap(greg);
+
+    if(hijriDate){
+      const AR_MONTHS = ["محرم","صفر","ربيع الأول","ربيع الثاني","جمادى الأولى","جمادى الثانية","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"];
+      const mi = parseInt(hijriDate.month.number,10)-1;
+      const m  = AR_MONTHS[mi] || hijriDate.month.ar;
+      document.getElementById("dateHijri").textContent = `${hijriDate.day} ${m} ${hijriDate.year} هـ`;
+    }
+  }
+
+  /* ═══════════════════════════════
+     PRAYER LIST
+  ═══════════════════════════════ */
+  function renderList(){
+    if(!timings) return;
+    const nm  = nowMin();
+    const el  = document.getElementById("prayerList");
+    el.innerHTML = "";
+    PRAYERS.forEach((p,i)=>{
+      const time = timings[p.key];
+      const past = toMin(time) < nm;
+      const row  = document.createElement("div");
+      row.className = "prayer-row"+(past?" past":"")+(i===nextIdx?" active":"");
+      row.innerHTML = `
+        <div class="pr-left">
+          <span class="pr-ar">${p.ar}</span>
+          <span class="pr-fr">${p.fr}</span>
+        </div>
+        <span class="pr-time">${time}</span>`;
+      el.appendChild(row);
+    });
+  }
+
+  /* ═══════════════════════════════
+     FIND NEXT
+  ═══════════════════════════════ */
+  function findNext(){
+    if(!timings) return 0;
+    const nm = nowMin();
+    for(let i=0;i<PRAYERS.length;i++){
+      if(toMin(timings[PRAYERS[i].key])>nm) return i;
+    }
+    return 0;
+  }
+
+  /* ═══════════════════════════════
+     TICK
+  ═══════════════════════════════ */
+  function tick(){
+    if(!timings) return;
+    const ni     = findNext();
+    nextIdx      = ni;
+    const now    = nowSec();
+    const prayer = PRAYERS[ni];
+    const nMin   = toMin(timings[prayer.key]);
+    let   nSec   = nMin*60;
+    if(nSec<=now) nSec+=86400;
+    const diff   = nSec-now;
+    const hh     = Math.floor(diff/3600);
+    const mm     = Math.floor((diff%3600)/60);
+    const ss     = diff%60;
+
+    // Main view
+    if(!isWidget){
+      document.getElementById("cdH").textContent = pad2(hh);
+      document.getElementById("cdM").textContent = pad2(mm);
+      document.getElementById("cdS").textContent = pad2(ss);
+      document.getElementById("nextNameAr").textContent = prayer.ar;
+      document.getElementById("nextNameFr").textContent = prayer.fr;
+      document.getElementById("nextTime").textContent   = timings[prayer.key];
+      document.getElementById("cityName").textContent   = savedCity;
+
+      const prevIdx = ni===0? PRAYERS.length-1: ni-1;
+      const prevMin = toMin(timings[PRAYERS[prevIdx].key]);
+      let   prevSec = prevMin*60;
+      if(prevSec>nSec) prevSec-=86400;
+      const total   = nSec-prevSec;
+      const pct     = Math.min(100,Math.max(0,((now-prevSec)/total)*100));
+      document.getElementById("progressFill").style.width = pct.toFixed(2)+"%";
+      document.getElementById("progFrom").textContent = timings[PRAYERS[prevIdx].key];
+      document.getElementById("progTo").textContent   = timings[prayer.key];
+
+      renderList();
+      renderDates();
+    }
+
+    // Widget view
+    if(isWidget){
+      document.getElementById("wH").textContent = pad2(hh);
+      document.getElementById("wM").textContent = pad2(mm);
+      document.getElementById("wS").textContent = pad2(ss);
+      document.getElementById("wNameAr").textContent = prayer.ar;
+      document.getElementById("wNameFr").textContent = prayer.fr;
+      document.getElementById("wTime").textContent   = timings[prayer.key];
+      document.getElementById("wCity").textContent   = savedCity;
+
+      const prevIdx = ni===0? PRAYERS.length-1: ni-1;
+      const prevMin = toMin(timings[PRAYERS[prevIdx].key]);
+      let   prevSec = prevMin*60;
+      if(prevSec>nSec) prevSec-=86400;
+      const total   = nSec-prevSec;
+      const pct     = Math.min(100,Math.max(0,((now-prevSec)/total)*100));
+      document.getElementById("wFill").style.width = pct.toFixed(2)+"%";
+    }
+  }
+
+  /* ═══════════════════════════════
+     STATUS
+  ═══════════════════════════════ */
+  function setStatus(msg){
+    const el = document.getElementById("statusMsg");
+    if(el) el.textContent = msg;
+  }
+
+  /* ═══════════════════════════════
+     SETTINGS SHEET
+  ═══════════════════════════════ */
+  window.openSettings = function(){
+    pendingCity = savedCity;
+    buildCityGrid(CITIES);
+    document.getElementById("citySearch").value = "";
+    document.getElementById("settingsOverlay").classList.add("open");
+    document.getElementById("citySearch").focus();
+  };
+
+  window.closeSettingsOutside = function(e){
+    if(e.target===document.getElementById("settingsOverlay")){
+      document.getElementById("settingsOverlay").classList.remove("open");
+    }
+  };
+
+  window.filterCities = function(){
+    const q    = document.getElementById("citySearch").value.toLowerCase();
+    const list = q ? CITIES.filter(c=>c.toLowerCase().includes(q)) : CITIES;
+    buildCityGrid(list);
+  };
+
+  function buildCityGrid(list){
+    const grid = document.getElementById("cityGrid");
+    grid.innerHTML = "";
+    list.forEach(city=>{
+      const btn = document.createElement("button");
+      btn.className = "city-btn"+(city===pendingCity?" selected":"");
+      btn.textContent = city;
+      btn.onclick = ()=>{
+        pendingCity = city;
+        grid.querySelectorAll(".city-btn").forEach(b=>{
+          b.classList.toggle("selected", b.textContent===city);
+        });
+      };
+      grid.appendChild(btn);
+    });
+  }
+
+  window.saveCity = async function(){
+    if(!pendingCity) return;
+    document.getElementById("settingsOverlay").classList.remove("open");
+    if(pendingCity !== savedCity){
+      setStatus("Chargement de "+pendingCity+"…");
+      savedCity = pendingCity;
+      document.getElementById("cityName").textContent = savedCity;
+      await fetchTimings(savedCity);
+      tick();
+    }
+  };
+
+  /* ═══════════════════════════════
+     INSTALL BANNER (standalone check)
+  ═══════════════════════════════ */
+  function maybeShowBanner(){
+    const isStandalone = window.navigator.standalone === true ||
+      window.matchMedia("(display-mode: standalone)").matches;
+    if(!isStandalone && !localStorage.getItem(LS_BANNER)){
+      document.getElementById("installBanner").classList.add("show");
+    }
+  }
+
+  window.dismissBanner = function(){
+    document.getElementById("installBanner").classList.remove("show");
+    try { localStorage.setItem(LS_BANNER,"1"); } catch(_){}
+  };
+
+  /* ═══════════════════════════════
+     INIT
+  ═══════════════════════════════ */
+  async function init(){
+    generateIcon();
+    detectMode();
+    maybeShowBanner();
+
+    const hadCache = loadState();
+
+    if(hadCache){
+      tick();
+      if(!isWidget) renderDates();
+    }
+
+    const ok = await fetchTimings(savedCity);
+    if(ok || hadCache){
+      tick();
+      if(!isWidget) renderDates();
+    } else {
+      setStatus("Aucune connexion — aucun cache disponible.");
+      return;
+    }
+
+    if(tickTimer) clearInterval(tickTimer);
+    tickTimer = setInterval(tick, 1000);
+
+    setInterval(async()=>{
+      await fetchTimings(savedCity);
+      tick();
+    }, 3600000);
+  }
+
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden) fetchTimings(savedCity).then(()=>tick());
+  });
+
+  init();
+})();
+</script>
+</body>
+</html>
